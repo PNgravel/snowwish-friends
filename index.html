@@ -282,6 +282,7 @@ function frame(t){
  c.fillStyle=['#fff6c2','#ffbb37','#fff0ac','#e89920'][i%4];c.beginPath();c.moveTo(x,y)
  for(let k of [i,i+1]){let a=k*pi/5,l=r*(k%2?.45:1);c.lineTo(x+sin(a)*l,y-cos(a)*l)}c.fill()}
  sparkle(x,y,r*(.64+.12*sin(t*.003)),'#ffffed')
+ positionCard(t)
  if(scene&&scene.fly>=.12){
   c.fillStyle='rgba(1,9,23,'+(.72*(scene.fly-.12)/.88)+')';c.fillRect(0,0,W,H)
   box(scene.i,t)
@@ -306,11 +307,11 @@ onpointermove=e=>{let o=pointers.get(e.pointerId);if(!o)return;let d=pointers.si
  idle=Infinity;moved=true;pointers.set(e.pointerId,e)
  if(d){let [a,b]=[...pointers.values()];scale(dist()/d,(a.x+b.x)/2,(a.y+b.y)/2)}else {speed=clamp(dx*3/S,-.065,.065);angle+=dx*4/S;pitch=clamp(pitch+dy*2.7/S,0,pi/2)}}
 onpointerup=onpointercancel=e=>{pointers.delete(e.pointerId);if(reduce)speed=0}
-onwheel=e=>{if(!game.active()&&!$('dialog').open&&!e.ctrlKey)scale(Math.exp(-e.deltaY*.001),e.clientX,e.clientY)}
+onwheel=e=>{if(!editor.open&&!game.active()&&!$('dialog').open&&!e.ctrlKey)scale(Math.exp(-e.deltaY*.001),e.clientX,e.clientY)}
 $('#reset').onclick=()=>{panX=panY=angle=speed=0;zoom=1;pitch=.16;idle=0}
 if(!document.fullscreenEnabled)$('#full').style.display='none'
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-onkeydown=e=>{if(game.active()||$('dialog').open)return;pause();if(e.key=='ArrowLeft')angle-=.15;if(e.key=='ArrowRight')angle+=.15;if(e.key=='ArrowUp')pitch=Math.min(pi/2,pitch+.1);if(e.key=='ArrowDown')pitch=Math.max(0,pitch-.1);if(e.key=='+')scale(1.1);if(e.key=='-')scale(.9)}
+onkeydown=e=>{if(editor.open||game.active()||$('dialog').open)return;pause();if(e.key=='ArrowLeft')angle-=.15;if(e.key=='ArrowRight')angle+=.15;if(e.key=='ArrowUp')pitch=Math.min(pi/2,pitch+.1);if(e.key=='ArrowDown')pitch=Math.max(0,pitch-.1);if(e.key=='+')scale(1.1);if(e.key=='-')scale(.9)}
 </script>
 <style>
 #trail{position:fixed;inset:0;background:#10173a;text-align:center;touch-action:none;overflow:hidden;z-index:8;cursor:pointer;color:#fff3db}
@@ -353,14 +354,106 @@ onkeydown=e=>{if(game.active()||$('dialog').open)return;pause();if(e.key=='Arrow
 <div class="caption"><em>SNOWWISH</em><strong>A Christmas Run</strong></div>
 <div class="hint"><div id="help" aria-live="polite">แตะจอหรือกด Space เพื่อกระโดดข้ามสิ่งกีดขวาง</div><div class="choices"><button id="dress">แต่งตัว</button><button id="jump">เริ่มวิ่ง</button></div></div>
 </div>
-<div id="treeActions" hidden><button id="retry">เล่นอีกครั้ง</button></div>
+<div id="treeActions" hidden><button id="write">เขียนคำอธิษฐาน</button><button id="retry">เล่นอีกครั้ง</button></div>
 
 <dialog id="closet" aria-label="แต่งตัว"><section>
 <h3>Winter Wardrobe</h3>
 <canvas id="model" width="96" height="84" aria-label="ตัวอย่างตัวละคร"></canvas>
-<div id="looks"></div><div class="choices"><button id="random">สุ่มชุด</button><button id="done">ใส่ชุดนี้</button></div>
+<div id="looks"><div><label>เพศ</label><button id="woman">หญิง</button><button id="man">ชาย</button></div></div><div class="choices"><button id="random">สุ่มชุด</button><button id="done">ใส่ชุดนี้</button></div>
+</section></dialog>
+<style>
+#looks>div:first-child{grid-template-columns:28% 1fr 1fr}
+#looks>div:first-child button{width:auto;font:16px Tahoma}
+#looks button[aria-pressed=true],#treeActions #write{background:#ffdda5;color:#381c37}
+#treeActions #write,#editor button{width:auto;padding:0 14px}
+@media(max-width:660px){.signature{bottom:10%;font-size:14px}}
+#editor::backdrop{background:#02091dbd}
+#editor section{background:linear-gradient(145deg,#fffbea,#ffdfcc);border:4px double #ce9b63;color:#52253b;width:min(92vw,420px);padding:20px;border-radius:16px;max-height:91dvh;overflow:auto;text-align:center}
+#editor h3{margin:0 0 10px}
+#editor textarea,#editor input{width:100%;font:16px Tahoma;user-select:text;margin:6px 0}
+#editor textarea{border:1px solid #c58c80;border-radius:9px;padding:10px;resize:vertical}
+#editor img{max-width:100%;max-height:24vh}
+#editor button{background:#633450;font-size:14px}
+#editor .choices{flex-wrap:wrap;gap:6px;margin-top:10px}
+#editor [hidden],#tag[hidden]{display:none}
+#editor p{font-size:13px;line-height:1.5}
+#tag{position:fixed;transform-origin:50% -22px;width:54px;height:40px;border-radius:3px;border:3px double #d79a63;background:linear-gradient(160deg,#fffde5,#ffd0bd);color:#b53951;font-size:23px;box-shadow:0 0 18px #ffe9a9,0 0 42px #ff729ec9}
+#tag:before{content:'';position:absolute;bottom:100%;height:24px;border-left:2px solid #ffdf91}
+</style>
+<button hidden id="tag" aria-label="อ่านคำอธิษฐาน">♥</button>
+<dialog id="editor" aria-labelledby="cardTitle"><section>
+<h3 id="cardTitle">✦ คำอธิษฐานของฉัน ✦</h3>
+<p>เก็บข้อความและรูปไว้ในเบราว์เซอร์นี้เท่านั้น<br>ผู้ใช้โปรไฟล์เดียวกันอ่านได้ ล้างข้อมูลเว็บแล้วจะหาย</p>
+<textarea id="note" aria-label="คำอธิษฐาน" maxlength="600" rows="5" spellcheck="false" autocomplete="off" placeholder="คริสต์มาสนี้ ฉันขอให้…"></textarea>
+<label>แนบรูปจากเครื่อง (ไม่บังคับ)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<img hidden id="thumb" alt="รูปแนบ">
+<p id="errorMsg" role="alert"></p>
+<div class="choices"><button id="detach">เอารูปออก</button><button id="erase">ลบการ์ด</button><button id="cancelCard">ปิด</button><button id="hang">แขวนการ์ด</button></div>
 </section></dialog>
 <script>
+const editor=$('#editor'),tag=$('#tag'),note=$('#note'),photo=$('#photo'),thumb=$('#thumb'),errorMsg=$('#errorMsg')
+const cardKey='snowwish-private-v1'
+let card=null,picture='',generation=0,hung=0
+function refreshCard(){
+ try{card=JSON.parse(localStorage.getItem(cardKey))}catch{card=null}
+ $('#write').textContent=card?'คำอธิษฐานของฉัน':'เขียนคำอธิษฐาน'
+}
+function positionCard(t){
+ const a=angle+.42
+ tag.hidden=!card||!!scene||cos(a)<0
+ if(tag.hidden)return
+ const [x,y,q]=project(.2*sin(a),.48,.2*cos(a))
+ const u=reduce?1:clamp((t-hung)/950,0,1)
+ const k=clamp(S*zoom*q/430,.8,2)
+ tag.style.left=x-27+'px';tag.style.top=y+22+'px'
+ tag.style.transform='translateY('+((1-u)**2*H*.4)+'px) scale('+k+') rotate('+(reduce?0:4*sin(t*.002)+30*(1-u)*sin(u*10))+'deg)'
+ glow(x,y+36*k,k*(75+90*(1-u)),'#ff859d99')
+ for(let i=0;i<7;i++)sparkle(x+sin(i*5+t*.0006)*49*k,y+36*k+cos(i*5+t*.0006)*46*k,k*(2+4*sin(i+t*.003)**2),'#fff4c4')
+}
+function setPicture(data){
+ picture=data;thumb.hidden=$('#detach').hidden=!data
+ if(data)thumb.src=data
+ else thumb.removeAttribute('src')
+}
+$('#write').onclick=tag.onclick=()=>{
+ refreshCard();note.value=card?.text||'';setPicture(card?.image||'')
+ $('#erase').hidden=!card;errorMsg.textContent='';editor.showModal()
+}
+editor.onclose=()=>{generation++;photo.value=note.value='';setPicture('');$('#hang').disabled=false}
+$('#cancelCard').onclick=()=>editor.close()
+$('#detach').onclick=()=>{generation++;photo.value='';setPicture('');$('#hang').disabled=false}
+photo.onchange=async()=>{
+ const file=photo.files[0]
+ if(!file)return
+ const id=++generation
+ $('#hang').disabled=true;errorMsg.textContent=''
+ try{
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
+  const bitmap=await createImageBitmap(file)
+  try{
+   if(id!==generation)return
+   const canvas=document.createElement('canvas'),k=Math.min(1,960/Math.max(bitmap.width,bitmap.height))
+   canvas.width=Math.max(1,Math.round(bitmap.width*k));canvas.height=Math.max(1,Math.round(bitmap.height*k))
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height)
+   setPicture(canvas.toDataURL('image/jpeg',.8))
+  }finally{bitmap.close()}
+ }catch{if(id===generation)errorMsg.textContent='อ่านรูปไม่ได้ ลองเลือก JPG, PNG หรือ WebP อีกครั้ง'}
+ finally{if(id===generation)$('#hang').disabled=false}
+}
+$('#hang').onclick=()=>{
+ const text=note.value.trim()
+ if(!text){errorMsg.textContent='เขียนคำอธิษฐานก่อนแขวนการ์ด';note.focus();return}
+ try{localStorage.setItem(cardKey,JSON.stringify({text,image:picture}))}
+ catch{errorMsg.textContent='บันทึกไม่ได้ ตรวจพื้นที่และการอนุญาตเก็บข้อมูล หรือลองเอารูปออก';return}
+ refreshCard();editor.close();$('#reset').click();pause();hung=performance.now()
+}
+$('#erase').onclick=()=>{
+ if(!confirm('ลบคำอธิษฐานและรูปออกจากเบราว์เซอร์นี้หรือไม่'))return
+ try{localStorage.removeItem(cardKey);refreshCard();editor.close()}
+ catch{errorMsg.textContent='ลบไม่ได้ กรุณาตรวจการอนุญาตเก็บข้อมูล'}
+}
+addEventListener('storage',e=>{if(e.key===cardKey||e.key===null)refreshCard()})
+
 const game=(()=>{
 const trail=$('#trail'),road=$('#road'),closet=$('#closet'),act=$('#treeActions'),jump=$('#jump'),help=$('#help')
 let g=road.getContext("2d")
@@ -375,15 +468,41 @@ function light(x,y,r){let l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0
 function star(x,y,r){rect(x-r,y,2*r+1,1,'#fff6c2');rect(x,y-r,1,2*r+1,'#fffbd4');rect(x-1,y-1,3,3,'#fffbd4')}
 const palette={k:'#271b35',h:'#352c47',l:'#574964',j:'#796580',s:'#ffdfc9',t:'#f5b7aa',r:'#ff909a',p:'#ffbfd2',a:'#df87a4',v:'#ffe0e5',w:'#fffdf7',b:'#bbd4e0',d:'#6c5470',m:'#b55467',u:'#689397',f:'#94bcaf',n:'#496778',o:'#ffbd77',z:'#fff0af',e:'#b96546'}
 
-const styles=[
+const women=[
  ['ทรงผม','ลอนยาว','ผมสั้น','แกละคู่'],
  ['สีผม','ดำ','น้ำตาล','ทอง','ม่วง'],
  ['เสื้อ','แดง','ชมพู','เขียว','ฟ้า','ม่วง'],
  ['ผ้าพันคอ','ขาว','เหลือง','แดง','มิ้นต์'],
  ['หมวก','ซานต้า','เบเรต์','หูกระต่าย','ไม่ใส่']
 ]
-const options=[1,1,0,0,0],labels=[]
-try{let saved=JSON.parse(localStorage.getItem('snowwish-style'));if(Array.isArray(saved))styles.forEach((r,i)=>{if(Number.isInteger(saved[i])&&saved[i]>=0&&saved[i]<r.length-1)options[i]=saved[i]})}catch{}
+const men=[
+ ['ทรงผม','ปัดข้าง','ตั้งสั้น','หน้าม้า'],women[1],
+ ['เสื้อ','แจ็กเก็ต','ไหมพรม','พาร์กา','ยีนส์','ฮู้ด'],women[3],
+ ['หมวก','ไหมพรม','หูฟัง','แก๊ป','ไม่ใส่']
+]
+const labels=[]
+let male=false,styles,options
+function loadLook(key,defaults){
+ try{
+  const saved=JSON.parse(localStorage.getItem(key))
+  if(Array.isArray(saved))women.forEach((r,i)=>{
+   if(Number.isInteger(saved[i])&&saved[i]>=0&&saved[i]<r.length-1)defaults[i]=saved[i]
+  })
+ }catch{}
+ return defaults
+}
+const femaleLook=loadLook('snowwish-style',[1,1,0,0,0])
+const maleLook=loadLook('snowwish-style-m',[0,0,3,1,1])
+function choose(isMale){
+ male=isMale;styles=male?men:women;options=male?maleLook:femaleLook
+ $('#woman').setAttribute('aria-pressed',!male)
+ $('#man').setAttribute('aria-pressed',male)
+ preview()
+}
+$('#woman').onclick=()=>choose(false)
+$('#man').onclick=()=>choose(true)
+try{male=localStorage.getItem('snowwish-gender')==='m'}catch{}
+styles=women
 function preview(){
  labels.forEach((label,i)=>label.textContent=styles[i][1+options[i]])
  const [cut,hair,coat,scarf]=options
@@ -404,7 +523,7 @@ styles.forEach((row,i)=>{
 })
 $('#dress').onclick=()=>{preview();closet.showModal()}
 $('#random').onclick=()=>{styles.forEach((r,i)=>options[i]=Math.floor(random()*(r.length-1)));preview()}
-$('#done').onclick=()=>{try{localStorage.setItem('snowwish-style',JSON.stringify(options))}catch{}closet.close();jump.focus()}
+$('#done').onclick=()=>{try{localStorage.setItem(male?'snowwish-style-m':'snowwish-style',JSON.stringify(options));localStorage.setItem('snowwish-gender',male?'m':'f')}catch{}closet.close();jump.focus()}
 function runner(x,y){
  const run=state==='running',air=height>1,step=air?.72:run?sin(pos*.115):0
  const R=(x,y,w,h,k)=>rect(x,y,w,h,palette[k])
@@ -418,7 +537,9 @@ function runner(x,y){
   R(foot+travel,33-lift,5,2,'k');R(foot+travel+1,33-lift,3,1,'h')
  }
  g.translate(0,air?0:run?-round(Math.abs(step)):round(sin(time*3)*.55))
- // Hair silhouette
+ if(male){
+  band(3,10,10,'k');band(4,11,8,'h');mirror(3,17,2,3,'t')
+ }else{
  band(3,10,15,'k');band(2,13,10,'k');band(1,16,5,'k')
  band(4,10,14,'h');band(3,13,9,'h');band(2,16,4,'l')
  if(options[0]===2){mirror(-1,14,5,11,'k');mirror(-2,17,6,6,'k');mirror(0,15,3,9,'h');mirror(-1,17,2,5,'l');mirror(0,13,4,2,'p')}
@@ -429,6 +550,7 @@ function runner(x,y){
   R(3,21,4,7,'h');R(2+curl,26,4,2,'l');R(4+curl,28,3,2,'h')
   R(3,22,1,3,'l');R(4,24,1,2,'j');R(3,16,1,4,'l')
   g.restore()
+ }
  }
  // Face, fringe and eyes
  band(8,11,11,'t');band(6,14,7,'s');band(5,16,4,'s');band(8,20,2,'s')
@@ -449,9 +571,18 @@ function runner(x,y){
   R(5,25+dy,2,2,'s');R(6,24+dy,2,2,'v');R(7,24,2,2,'p')
   g.restore()
  }
- // Oversized scarf bow
+ if(male){
+  band(8,28,2,'n');R(12,29,1,2,'k')
+  band(7,22,2,'q');band(8,24,1,'z');R(9,24,2,3,'q')
+  const coat=options[2]
+  if(coat===1){band(8,26,1,'w');mirror(10,25,1,3,'w')}
+  else if(coat===2){mirror(8,26,3,2,'a');mirror(10,26,1,1,'o')}
+  else if(coat===4){mirror(7,21,2,4,'a');mirror(11,24,1,3,'w')}
+  else{R(12,25,1,3,'k');mirror(9,25,2,1,coat===3?'w':'o');mirror(9,26,2,1,'a')}
+ }else{
  mirror(7,22,4,4,'k');mirror(8,22,3,3,'q');mirror(10,23,2,2,'z')
  mirror(8,22,2,1,'z');R(11,22,3,3,'q');R(11,24,3,1,'z');R(11,25,1,3,'q');R(13,25,1,2,'q')
+ }
  // Soft centre part and dark waves
  band(9,3,2,'k');band(7,4,3,'k');band(5,5,3,'k');band(4,6,4,'k');band(3,8,4,'k')
  band(9,4,2,'h');band(7,5,3,'h');band(6,6,3,'h');band(5,7,4,'h');band(4,9,3,'h')
@@ -459,7 +590,25 @@ function runner(x,y){
  R(13,10,2,2,'k');R(15,11,1,2,'k')
  R(7,6,3,1,'l');R(6,7,3,1,'l');R(5,8,2,2,'l');R(6,8,1,1,'j')
  R(15,6,2,1,'l');R(17,7,2,1,'l');R(18,8,2,2,'l');R(19,9,1,1,'j')
- if(options[4]===0){
+ if(male){
+  band(5,8,5,'h')
+  if(options[0]===0){
+   for(let i=0;i<5;i++){R(6+i*2,12-i,4,3,'h');R(6+i*2,11-i,3,1,'l')}
+   R(17,10,2,4,'l')
+  }else if(options[0]===1){
+   for(let i=6;i<=16;i+=5){R(i,2,3,5,'k');R(i+1,3,2,4,'h');R(i,9,3,2,'l');R(i,12,2,2,'s')}
+  }else{
+   for(let i=6;i<20;i+=3){R(i,10,2,5,'h');R(i,10,1,3,'l')}
+  }
+  if(options[4]===0){
+   band(8,1,4,'k');band(5,4,4,'k');band(9,2,4,'p');band(6,5,3,'p');band(3,7,3,'a');band(4,8,1,'v');R(10,-1,5,4,'w')
+  }else if(options[4]===1){
+   band(8,2,2,'n');mirror(5,4,4,2,'n');mirror(3,6,2,9,'n')
+   mirror(1,13,5,6,'k');mirror(2,14,3,4,'o');mirror(2,14,2,2,'z')
+  }else if(options[4]===2){
+   band(6,4,5,'n');band(8,3,4,'u');R(10,8,14,2,'k');R(11,8,12,1,'f');R(15,5,2,2,'w')
+  }
+ }else if(options[4]===0){
  band(5,5,4,'k');band(6,4,3,'m');band(7,2,4,'m');R(9,0,12,5,'k');R(10,1,10,4,'m');R(17,2,5,4,'m');R(19,5,5,4,'b');R(20,5,3,3,'w');band(4,7,3,'b');band(5,7,2,'w');R(8,4,3,2,'r')
  }else if(options[4]===1){
  band(8,0,3,'k');band(5,2,4,'k');band(3,4,5,'k');band(8,1,4,'u');band(6,3,5,'u');band(4,5,3,'u');band(5,8,1,'n');R(11,3,3,5,'o');R(10,4,5,3,'o');R(12,5,1,1,'w')
@@ -525,14 +674,14 @@ function view(){
  if(state==='finish'){g.fillStyle='rgba(255,246,208,'+Math.min(1,finish*1.6)+')';g.fillRect(0,0,width,480)}
 }
 function enter(){
- state='tree';trail.hidden=true;act.hidden=false;document.body.classList.remove('playing')
+ refreshCard();state='tree';trail.hidden=true;act.hidden=false;document.body.classList.remove('playing')
  $('#reset').click();resize();cv.focus();cv.animate([{opacity:.1},{opacity:1}],{duration:reduce?0:650})
 }
 function start(){
  $('#dress').style.display='flex';state='ready';pos=height=vy=finish=buffer=0;act.hidden=true;trail.hidden=false
  document.body.classList.add('playing');layout();jump.textContent='เริ่มวิ่ง';help.textContent='แตะจอหรือกด Space เพื่อกระโดดข้ามสิ่งกีดขวาง'
 }
-$('#retry').onclick=start
+$('#retry').onclick=()=>{tag.hidden=true;start()}
 function tap(){
  if(closet.open)return
  if(state==='ready'||state==='hit'){
@@ -565,7 +714,7 @@ function tick(t){
  if(state!=='tree')view()
  return true
 }
-preview();start()
+choose(male);start()
 return {tick,active:()=>state!=='tree'||closet.open}
 })()
 requestAnimationFrame(frame)
