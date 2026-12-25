@@ -466,7 +466,7 @@ function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(round(x),round(y),roun
 function disk(x,y,r,col){for(let a=-r;a<=r;a++){let b=round(Math.sqrt(r*r-a*a));rect(x-b,y+a,b*2+1,1,col)}}
 function light(x,y,r){let l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,'#fff2afaf');l.addColorStop(1,'#ffb95100');g.fillStyle=l;g.fillRect(x-r,y-r,r*2,r*2)}
 function star(x,y,r){rect(x-r,y,2*r+1,1,'#fff6c2');rect(x,y-r,1,2*r+1,'#fffbd4');rect(x-1,y-1,3,3,'#fffbd4')}
-const palette={k:'#271b35',h:'#352c47',l:'#574964',j:'#796580',s:'#ffdfc9',t:'#f5b7aa',r:'#ff909a',p:'#ffbfd2',a:'#df87a4',v:'#ffe0e5',w:'#fffdf7',b:'#bbd4e0',d:'#6c5470',m:'#b55467',u:'#689397',f:'#94bcaf',n:'#496778',o:'#ffbd77',z:'#fff0af',e:'#b96546'}
+const palette={eye:'#574964',leg:'#574964',boot:'#352c47',k:'#271b35',h:'#352c47',l:'#574964',j:'#796580',s:'#ffdfc9',t:'#f5b7aa',r:'#ff909a',p:'#ffbfd2',a:'#df87a4',v:'#ffe0e5',w:'#fffdf7',b:'#bbd4e0',d:'#6c5470',m:'#b55467',u:'#689397',f:'#94bcaf',n:'#496778',o:'#ffbd77',z:'#fff0af',e:'#b96546'}
 
 const women=[
  ['ทรงผม','ลอนยาว','ผมสั้น','แกละคู่'],
@@ -533,8 +533,8 @@ function runner(x,y){
  for(const side of [-1,1]){
   let foot=side===1?13:8,travel=round(side*step*2),lift=air?(side<0?4:1):side*step<0?round(Math.abs(step)*2):0
   R(foot,29,4,4,'k');R(foot+1,30,2,2,'d')
-  R(foot+travel,31-lift,4,4,'k');R(foot+travel+1,31-lift,2,2,'l')
-  R(foot+travel,33-lift,5,2,'k');R(foot+travel+1,33-lift,3,1,'h')
+  R(foot+travel,31-lift,4,4,'k');R(foot+travel+1,31-lift,2,2,'leg')
+  R(foot+travel,33-lift,5,2,'k');R(foot+travel+1,33-lift,3,1,'boot')
  }
  g.translate(0,air?0:run?-round(Math.abs(step)):round(sin(time*3)*.55))
  if(male){
@@ -559,7 +559,7 @@ function runner(x,y){
  mirror(7,11,2,2,'h');mirror(8,10,3,2,'h');R(11,10,2,1,'h')
  mirror(6,19,3,1,'r')
  if(!air&&time%4.7>4.55)mirror(8,18,2,1,'k')
- else{mirror(8,16,2,3,'k');mirror(9,17,1,2,'l');mirror(8,16,1,1,'w')}
+ else{mirror(8,16,2,3,'k');mirror(9,17,1,2,'eye');mirror(8,16,1,1,'w')}
  R(12,19,1,1,'m');if(air)R(12,20,1,1,'r')
  // Tiny coat and white shorts
  band(7,22,9,'k');band(8,23,5,'p');band(8,27,1,'a');band(8,28,2,'w')
