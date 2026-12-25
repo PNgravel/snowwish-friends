@@ -11,6 +11,12 @@ h1{margin:0;position:absolute;top:5.6%;width:100%;font:italic clamp(38px,min(6.6
 small{display:flex;align-items:center;justify-content:center;gap:14px;font:12px Arial;letter-spacing:5px;margin-bottom:1vh;color:#f5cd86}small:before,small:after{content:"";width:50px;height:1px;background:linear-gradient(90deg,transparent,#eaba69)}small:after{transform:rotate(180deg)}
 footer{bottom:3.6%;justify-content:center;gap:22px;color:#ddeaf4;font-size:14px}footer svg{color:#f7ce88}i{height:14px;width:1px;background:#fff4}
 #targets button{position:absolute;transform:translate(-50%,-50%);border:0;background:none;border-radius:15%;touch-action:none}#targets button:focus-visible{outline:2px solid gold}
+#targets .giftHint{position:absolute;left:50%;margin-left:-9px;width:18px;height:25px;pointer-events:none;color:#fff0bc;stroke-width:1.45;opacity:.9;filter:drop-shadow(0 1px 2px #09182e) drop-shadow(0 0 4px #ffce7888)}
+body:has(dialog[open]) .giftHint,#targets button:disabled .giftHint{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .giftHint{animation:pointGift 1.9s ease-in-out infinite}
+ @keyframes pointGift{50%{transform:translateY(-4px)}}
+}
 dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden}
 dialog::backdrop{background:transparent}
 dialog[open]{display:grid;place-items:center}
@@ -102,6 +108,7 @@ for(let i=0;i<60;i++){let f=Math.sqrt(random());add(i*2.4,.045+.33*f,.077+.735*f
 const wishes=[["Good Fortune","ขอให้ปีนี้มีเงินเก็บเพิ่มขึ้นทุกเดือน มีเหลือพอให้รางวัลตัวเองได้บ่อย ๆ แล้วก็ได้ไปเที่ยวที่ที่อยากไปแบบไม่ต้องกลับมากินมาม่าทั้งเดือนนะ"],["Keep Growing","ขอให้เรื่องที่ตั้งใจอ่านออกสอบพอดี งานที่ทุ่มเทมีคนเห็นคุณค่า และไม่ว่าจะเรียนหรือทำงาน ก็ขอให้เจอคนดี ๆ ที่ทำให้วันเหนื่อย ๆ เบาลงนะ"],["Dream Big","ขอให้สิ่งที่ตั้งใจไว้ค่อย ๆ เป็นจริงทีละอย่าง แล้วอย่าลืมหันกลับมาภูมิใจในตัวเองด้วยนะ"]]
 const gifts=wishes.map(([title,note],i)=>{
  const b=document.createElement('button')
+ b.innerHTML='<svg class="giftHint" aria-hidden="true" viewBox="0 0 18 25"><path d="M9 2V22M3 16L9 22L15 16"/></svg>'
  b.setAttribute('aria-label',['เปิดกล่องสีแดง คำอวยพรเรื่องการเงิน','เปิดกล่องสีเหลือง คำอวยพรเรื่องเรียนและงาน','เปิดกล่องสีเขียว คำอวยพรเรื่องความฝัน'][i])
  $('#targets').append(b);b.onpointerenter=()=>hover=i;b.onpointerleave=()=>hover=-1
  b.onclick=e=>{
@@ -148,6 +155,7 @@ const modal=$('dialog'),paper=$('article')
 let scene=null
 function unwrap(i){
  if(scene)return
+ gifts[i].firstElementChild?.remove()
  scene={i,angle,zoom,pitch,panX,panY,progress:0,direction:1,time:performance.now(),fly:0,lid:0,read:0}
  speed=0;hover=-1;pointers.clear()
  paper.style.opacity=0;paper.inert=true;modal.showModal()
@@ -186,6 +194,13 @@ function box(i,t){
  let colors=[['#ed3950','#9c132d','#ff6570'],['#ffc04c','#c66a17','#ffe595'],['#109a87','#065862','#58e1b1']][i],ribbon=i==1?'#cb1637':'#ffdc83'
  function P(u,v,l){return project(x+w*(u*co+l*si),y-v*h,z+w*(l*co-u*si))}
  function face(points,col){c.beginPath();for(let p of points)c.lineTo(...p.slice(0,2));c.closePath();c.fillStyle=col;c.fill()}
+ // Keep the tip above the bow and projected lid even when the tree tilts.
+ const hint=b.firstElementChild
+ if(hint&&!scene){
+  const top=Math.min(P(0,1,0)[1]-.27*s,...[-.55,.55].flatMap(u=>[-.55,.55].map(v=>P(u,1,v)[1])))
+  hint.style.bottom=(cy+.62*s-top+4)+'px'
+  hint.style.visibility=cx<0||cx>W||cy>H||cy<0?'hidden':'visible'
+ }
  const lid=scene?.i===i?scene.lid:0
  for(let [d,lo,hi] of [[.5,0,.81],[.55,.81,1]]){
  if(lo){
